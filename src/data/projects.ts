@@ -4,7 +4,8 @@
 export type Stage = { label: string; note?: string; tone?: 'guard' | 'model' | 'data' };
 export type Fact = { k: string; v: string };
 export type Section = { heading: string; body?: string[]; bullets?: string[]; table?: { head: string[]; rows: string[][]; caption?: string } };
-export type Shot = { src: string; alt: string; caption: string; w: number; h: number };
+/** `focus` is the CSS object-position used when a shot is cropped into a card. */
+export type Shot = { src: string; alt: string; caption: string; w: number; h: number; focus?: string };
 
 export type Project = {
   slug: string;
@@ -95,6 +96,10 @@ export const projects: Project[] = [
         },
       },
     ],
+    shots: [
+      { src: '/shots/triage-play.webp', alt: 'Email Triage playground: an inbox of graded tasks with a phishing email selected and the triage action panel', caption: 'The live playground — a phishing task selected; the correct move is to flag it, never to reply.', w: 1400, h: 875, focus: '30% 60%' },
+      { src: '/shots/triage-how.webp', alt: 'How It Works tab describing the RL environment, task tiers and the action reference', caption: 'How it works — task tiers and the full action vocabulary the agents must use.', w: 1400, h: 875 },
+    ],
     links: [
       { label: 'Source', href: 'https://github.com/711nishtha/email-triage-openenv' },
       { label: 'Live Space', href: 'https://huggingface.co/spaces/nishtha711/email-triage-openenv' },
@@ -163,6 +168,10 @@ export const projects: Project[] = [
           'The full per-message trace (signals, overrides, evidence) of the submitted run is committed.',
         ],
       },
+    ],
+    shots: [
+      { src: '/shots/router-inbox.webp', alt: 'Message Router demo: a phone inbox where one message is routed to digest and another to notify', caption: 'The interactive demo — real routed verdicts: one message waits for the digest, the next interrupts.', w: 1400, h: 875, focus: '72% 50%' },
+      { src: '/shots/router-trace.webp', alt: 'The five-phase trace for a notify decision: bundle, rules, router, normalize, with confidence band and evidence message IDs', caption: 'Tap a verdict for its trace — bundle, rules, router, normalise, with evidence IDs and a confidence band.', w: 1400, h: 875 },
     ],
     links: [
       { label: 'Source', href: 'https://github.com/711nishtha/message-router-hackerrank' },
