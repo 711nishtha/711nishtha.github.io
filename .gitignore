@@ -1,0 +1,8 @@
+node_modules
+dist
+*.local
+.DS_Store
+# Private source material (resume with phone number, third-party inspiration) — never published
+inspo and resources/
+.claude/
+*.tsbuildinfo
