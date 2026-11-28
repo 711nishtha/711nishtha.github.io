@@ -1,0 +1,215 @@
+@import '@fontsource-variable/fraunces/full.css';
+@import '@fontsource-variable/fraunces/full-italic.css';
+@import '@fontsource-variable/geist/wght.css';
+@import '@fontsource-variable/geist-mono/wght.css';
+@import 'tailwindcss';
+
+/* ————————————————————————————————————————————————
+   Design tokens
+   Paper / ink / vermilion. One accent, used with intent.
+   The halftone yellow is borrowed from the avatar and stays near it.
+   ———————————————————————————————————————————————— */
+@theme {
+  --color-paper: #f2ebdd;
+  --color-paper-2: #e8dfcd;
+  --color-paper-3: #ddd2bc;
+  --color-ink: #17120f;
+  --color-ink-2: #221b17;
+  --color-ink-3: #2f2621;
+  --color-red: #c8261b;
+  --color-red-soft: #e3a597;
+  --color-sun: #f4c443;
+  --color-muted: #6b6158;
+  --color-muted-ink: #a89e91;
+  --color-line: rgb(23 18 15 / 0.16);
+  --color-line-ink: rgb(242 235 221 / 0.16);
+
+  --font-serif: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, 'SFMono-Regular', monospace;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    scrollbar-color: var(--color-ink) var(--color-paper);
+  }
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+  .lenis.lenis-stopped {
+    overflow: hidden;
+  }
+  body {
+    min-height: 100svh;
+    overflow-x: clip;
+  }
+  ::selection {
+    background: var(--color-red);
+    color: var(--color-paper);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-red);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+  .on-ink :focus-visible {
+    outline-color: var(--color-sun);
+  }
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* ——— Typography ——— */
+.display {
+  font-family: var(--font-serif);
+  font-variation-settings: 'opsz' 144, 'SOFT' 100, 'WONK' 1;
+  font-weight: 560;
+  letter-spacing: -0.035em;
+  line-height: 0.86;
+}
+.display-italic {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-variation-settings: 'opsz' 144, 'SOFT' 100, 'WONK' 1;
+  font-weight: 380;
+  letter-spacing: -0.02em;
+}
+.serif-text {
+  font-family: var(--font-serif);
+  font-variation-settings: 'opsz' 24, 'SOFT' 50, 'WONK' 0;
+  font-weight: 380;
+}
+.label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.4;
+}
+
+/* ——— Texture: paper grain over everything, never intercepts input ——— */
+.grain {
+  position: fixed;
+  inset: -50%;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+}
+
+/* Halftone dots — lifted from the avatar's background */
+.halftone {
+  background-image: radial-gradient(circle at center, var(--color-sun) 34%, transparent 36%);
+  background-size: 11px 11px;
+}
+
+/* Hairline rules used as editorial grid */
+.rule {
+  border-color: var(--color-line);
+}
+.on-ink .rule {
+  border-color: var(--color-line-ink);
+}
+
+/* Masked line reveals */
+.mask {
+  display: block;
+  overflow: clip;
+  overflow-clip-margin: 0.12em;
+  padding-bottom: 0.04em;
+}
+.mask > * {
+  display: block;
+}
+
+/* Links with a drawn underline */
+.ulink {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 100% 100%;
+  background-repeat: no-repeat;
+  transition: background-size 0.6s var(--ease-out-expo);
+}
+.ulink:hover,
+.ulink:focus-visible {
+  background-size: 100% 1px;
+  background-position: 0% 100%;
+}
+
+/* Hover-ink rows: ink floods from where the pointer entered */
+.ink-row {
+  position: relative;
+  isolation: isolate;
+}
+.ink-row::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-ink);
+  clip-path: circle(0% at var(--x, 50%) var(--y, 50%));
+  transition: clip-path 0.7s var(--ease-out-expo);
+}
+.ink-row:hover::before,
+.ink-row:focus-visible::before {
+  clip-path: circle(150% at var(--x, 50%) var(--y, 50%));
+}
+.ink-row:hover,
+.ink-row:focus-visible {
+  color: var(--color-paper);
+}
+.ink-row:hover .ink-muted,
+.ink-row:focus-visible .ink-muted {
+  color: var(--color-muted-ink);
+}
+.ink-row .ink-muted,
+.ink-row {
+  transition: color 0.4s ease;
+}
+
+/* Marquee */
+@keyframes marquee {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* Skip link */
+.skip {
+  position: fixed;
+  left: 1rem;
+  top: 1rem;
+  z-index: 100;
+  transform: translateY(-200%);
+  background: var(--color-ink);
+  color: var(--color-paper);
+  padding: 0.6rem 1rem;
+}
+.skip:focus {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
