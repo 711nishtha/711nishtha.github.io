@@ -41,6 +41,8 @@ export function Nav() {
   const [dark, setDark] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [active, setActive] = useState('');
+  const progressRef = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -57,6 +59,15 @@ export function Nav() {
       });
       setDark(dark);
       const y = window.scrollY;
+      // Reading progress (a transform, so it never triggers layout) and current section.
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      if (progressRef.current) progressRef.current.style.transform = `scaleX(${max > 0 ? y / max : 0})`;
+      const mid = window.innerHeight * 0.4;
+      const current = items.find((it) => {
+        const r = document.getElementById(it.id)?.getBoundingClientRect();
+        return r && r.top <= mid && r.bottom >= mid;
+      });
+      setActive(current?.id ?? '');
       setScrolled(y > 40);
       // Tuck away while reading downward; return the moment the reader scrolls up.
       if (Math.abs(y - lastY) > 6) {
@@ -109,7 +120,7 @@ export function Nav() {
         className={`fixed inset-x-0 top-0 z-50 transition-[color,background-color,transform] duration-500 ease-[var(--ease-out-expo)] ${
           dark || open ? 'text-paper' : 'text-ink'
         } ${hidden && !open ? '-translate-y-full' : ''} ${
-          scrolled && !open ? (dark ? 'bg-ink/95' : 'bg-paper/95') : ''
+          scrolled && !open ? (dark ? 'bg-ink' : 'bg-paper') : ''
         }`}
         onFocus={() => setHidden(false)}
       >
@@ -126,10 +137,13 @@ export function Nav() {
                   <a
                     href={`/#${it.id}`}
                     onClick={(e) => go(e, it.id)}
+                    aria-current={active === it.id ? 'location' : undefined}
                     className="group flex items-baseline gap-1.5 rounded-full px-3 py-2 text-[0.95rem]"
                   >
-                    <span className="font-mono text-[0.62rem] opacity-75">{it.no}</span>
-                    <span className="ulink">{it.label}</span>
+                    <span className={`font-mono text-[0.62rem] transition-colors ${active === it.id ? 'text-red' : 'opacity-75'}`}>
+                      {active === it.id ? '✦' : it.no}
+                    </span>
+                    <span className={`ulink ${active === it.id ? '!bg-[length:100%_1px]' : ''}`}>{it.label}</span>
                   </a>
                 </Magnetic>
               </li>
@@ -151,6 +165,9 @@ export function Nav() {
             </button>
           </div>
         </nav>
+        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 block h-px overflow-hidden">
+          <span ref={progressRef} className="block h-full origin-left bg-red will-change-transform" style={{ transform: 'scaleX(0)' }} />
+        </span>
       </header>
 
       <div
