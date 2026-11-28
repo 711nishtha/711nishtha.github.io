@@ -22,16 +22,18 @@ function Card({ p, i, total }: { p: Project; i: number; total: number }) {
     >
       <div
         data-card-inner
-        className="origin-top overflow-hidden rounded-[clamp(1.25rem,2.4vw,2.25rem)] bg-paper text-ink shadow-[0_-24px_60px_-30px_rgba(0,0,0,.6)]"
+        className="relative origin-top overflow-hidden rounded-[clamp(1.25rem,2.4vw,2.25rem)] bg-paper text-ink shadow-[0_-24px_60px_-30px_rgba(0,0,0,.6)] will-change-transform"
       >
+        {/* Shade that deepens as later cards stack on top — opacity only, so it stays on the compositor */}
+        <div data-card-shade aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 bg-ink opacity-0" />
         <div className="grid grid-cols-1 gap-8 p-[clamp(1.25rem,3vw,2.75rem)] md:min-h-[min(78svh,720px)] md:grid-cols-12">
           <div className="flex flex-col md:col-span-6">
             <div className="flex items-start justify-between gap-4">
               <span className="display text-[clamp(4rem,9vw,8.5rem)] leading-[0.75] text-red">{p.no}</span>
               <p className="label max-w-[30ch] text-right text-muted">
                 {p.kicker.split(' · ').map((k) => (
-                  <span key={k} className="block sm:whitespace-nowrap">
-                    {k}
+                  <span key={k} className="block">
+                    {k.replace(/ \/ /g, '\u00a0/\u00a0')}
                   </span>
                 ))}
                 <span className="text-ink">
@@ -85,8 +87,9 @@ function Card({ p, i, total }: { p: Project; i: number; total: number }) {
                   loading="lazy"
                   decoding="async"
                   className="h-full min-h-[16rem] w-full scale-[1.12] object-cover"
+                  style={{ objectPosition: shot.focus ?? '50% 50%' }}
                 />
-                <figcaption className="label absolute bottom-3 left-3 rounded-full bg-paper/90 px-3 py-1.5 text-ink backdrop-blur-sm">
+                <figcaption className="label absolute bottom-3 left-3 rounded-full bg-paper/95 px-3 py-1.5 text-ink">
                   fig. {p.no} — {shot.caption.split(' — ')[0].replace(/\.$/, '')}
                 </figcaption>
               </figure>
@@ -115,13 +118,11 @@ export function Work() {
       cards.forEach((card, i) => {
         if (i === cards.length - 1) return;
         const inner = card.querySelector('[data-card-inner]');
+        const shade = card.querySelector('[data-card-shade]');
+        const st = { trigger: card, start: 'top 15%', endTrigger: stack, end: 'bottom bottom', scrub: true };
         // Each card recedes as the stack builds on top of it.
-        gsap.fromTo(inner, { scale: 1, filter: 'brightness(1)' }, {
-          scale: 1 - (cards.length - 1 - i) * 0.035,
-          filter: 'brightness(0.8)',
-          ease: 'none',
-          scrollTrigger: { trigger: card, start: 'top 15%', endTrigger: stack, end: 'bottom bottom', scrub: true },
-        });
+        gsap.fromTo(inner, { scale: 1 }, { scale: 1 - (cards.length - 1 - i) * 0.035, ease: 'none', scrollTrigger: st });
+        gsap.fromTo(shade, { opacity: 0 }, { opacity: 0.22, ease: 'none', scrollTrigger: { ...st } });
       });
     });
     const ctx = gsap.context(() => {
@@ -145,7 +146,7 @@ export function Work() {
       id="work"
       data-theme="ink"
       aria-labelledby="work-title"
-      className="on-ink relative z-10 rounded-t-[clamp(1.75rem,4vw,3.5rem)] bg-ink px-[clamp(0.75rem,2vw,1.75rem)] pb-[clamp(3rem,8vw,6rem)] pt-[clamp(5rem,10vw,9rem)] text-paper"
+      className="on-ink tex-ink relative z-10 rounded-t-[clamp(1.75rem,4vw,3.5rem)] bg-ink px-[clamp(0.75rem,2vw,1.75rem)] pb-[clamp(3rem,8vw,6rem)] pt-[clamp(5rem,10vw,9rem)] text-paper"
     >
       <div className="mb-[clamp(3rem,7vw,6rem)] grid grid-cols-1 items-end gap-8 px-[clamp(0.25rem,1vw,0.75rem)] md:grid-cols-12">
         <div className="md:col-span-8">

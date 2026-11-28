@@ -52,9 +52,14 @@ export default function App() {
     const refresh = () => ScrollTrigger.refresh();
     document.fonts?.ready.then(refresh);
     window.addEventListener('load', refresh);
-    const ro = new ResizeObserver(() => ScrollTrigger.refresh());
+    let t = 0;
+    const ro = new ResizeObserver(() => {
+      clearTimeout(t);
+      t = window.setTimeout(refresh, 150); // one re-measure per burst of layout changes
+    });
     ro.observe(document.body);
     return () => {
+      clearTimeout(t);
       window.removeEventListener('load', refresh);
       ro.disconnect();
     };
@@ -99,7 +104,6 @@ export default function App() {
         )}
       </main>
       <Curtain />
-      <div className="grain" aria-hidden="true" />
     </>
   );
 }

@@ -47,9 +47,15 @@ export function Nav() {
   // The bar flips to light-on-ink whenever an ink section sits beneath it.
   useEffect(() => {
     let lastY = window.scrollY;
-    const check = () => {
-      const probe = document.elementsFromPoint(window.innerWidth / 2, 28);
-      setDark(probe.some((n) => (n as HTMLElement).closest?.('[data-theme="ink"]')));
+    let queued = false;
+    const measure = () => {
+      queued = false;
+      // A rect test against the (few) ink sections is far cheaper than hit-testing.
+      const dark = [...document.querySelectorAll<HTMLElement>('[data-theme="ink"]')].some((s) => {
+        const r = s.getBoundingClientRect();
+        return r.top <= 28 && r.bottom >= 28;
+      });
+      setDark(dark);
       const y = window.scrollY;
       setScrolled(y > 40);
       // Tuck away while reading downward; return the moment the reader scrolls up.
@@ -58,6 +64,11 @@ export function Nav() {
         lastY = y;
       }
     };
+    const check = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(measure);
+    };
     check();
     window.addEventListener('scroll', check, { passive: true });
     window.addEventListener('resize', check);
@@ -65,7 +76,7 @@ export function Nav() {
       window.removeEventListener('scroll', check);
       window.removeEventListener('resize', check);
     };
-  }, [route]);
+  }, [route.name]);
 
   // Full-screen menu (small screens)
   useEffect(() => {
@@ -98,7 +109,7 @@ export function Nav() {
         className={`fixed inset-x-0 top-0 z-50 transition-[color,background-color,transform] duration-500 ease-[var(--ease-out-expo)] ${
           dark || open ? 'text-paper' : 'text-ink'
         } ${hidden && !open ? '-translate-y-full' : ''} ${
-          scrolled && !open ? (dark ? 'bg-ink/85 backdrop-blur-md' : 'bg-paper/85 backdrop-blur-md') : ''
+          scrolled && !open ? (dark ? 'bg-ink/95' : 'bg-paper/95') : ''
         }`}
         onFocus={() => setHidden(false)}
       >

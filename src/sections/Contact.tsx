@@ -20,7 +20,7 @@ export function Contact() {
       id="contact"
       data-theme="ink"
       aria-labelledby="contact-title"
-      className="on-ink relative overflow-hidden rounded-t-[clamp(1.75rem,4vw,3.5rem)] bg-ink px-[clamp(1rem,3vw,2.5rem)] pb-10 pt-[clamp(5rem,12vw,10rem)] text-paper"
+      className="on-ink tex-ink relative overflow-hidden rounded-t-[clamp(1.75rem,4vw,3.5rem)] bg-ink px-[clamp(1rem,3vw,2.5rem)] pb-10 pt-[clamp(5rem,12vw,10rem)] text-paper"
     >
       <p className="label mb-8 flex items-center gap-3 text-muted-ink">
         <span className="text-red">04</span>

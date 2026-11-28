@@ -64,7 +64,7 @@ export function JellySticker({ src, alt, tiltDeg = -6, className = '' }: Props) 
     if (prefersReducedMotion()) return;
     const wrap = wrapRef.current!;
     const canvas = canvasRef.current!;
-    const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true });
+    const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true, powerPreference: 'low-power' });
     if (!gl) return;
 
     const tilt = (tiltDeg * Math.PI) / 180;
@@ -178,8 +178,13 @@ export function JellySticker({ src, alt, tiltDeg = -6, className = '' }: Props) 
     }
 
     // ——— pointer mapping: undo the tilt so a grab lands where it looks like it does ———
+    // The canvas rect is cached and only re-read after a scroll or resize, so the
+    // page-wide pointermove listener never forces a layout.
+    let rect: DOMRect | null = null;
+    const invalidate = () => (rect = null);
+    const getRect = () => (rect ??= canvas.getBoundingClientRect());
     const toUv = (x: number, y: number) => {
-      const r = canvas.getBoundingClientRect();
+      const r = getRect();
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
       const s = r.width / OVER; // sticker size in px (canvas is square & unrotated)
       const dx = (x - cx) / s, dy = (y - cy) / s;
@@ -227,10 +232,17 @@ export function JellySticker({ src, alt, tiltDeg = -6, className = '' }: Props) 
         brush.py = py;
         wakeUp();
       } else if (inside(u, v) && e.pointerType === 'mouse') {
-        const s = canvas.getBoundingClientRect().width / OVER;
-        impulse(u, v, (dx / s) * 1.4, (dy / s) * 1.4, 0.12); // rubbing the surface
+        // Rubbing the surface: accumulate, and apply once per animation frame.
+        const s = getRect().width / OVER;
+        rub.u = u;
+        rub.v = v;
+        rub.dx += (dx / s) * 1.4;
+        rub.dy += (dy / s) * 1.4;
+        rub.on = true;
+        wakeUp();
       }
     };
+    const rub = { u: 0, v: 0, dx: 0, dy: 0, on: false };
     const onUp = () => {
       if (!pressed) return;
       pressed = false;
@@ -242,6 +254,8 @@ export function JellySticker({ src, alt, tiltDeg = -6, className = '' }: Props) 
 
     wrap.addEventListener('pointerdown', onDown);
     window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('scroll', invalidate, { passive: true });
+    window.addEventListener('resize', invalidate);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onUp);
 
@@ -260,6 +274,11 @@ export function JellySticker({ src, alt, tiltDeg = -6, className = '' }: Props) 
       const dsv = sv - lastScroll;
       lastScroll = sv;
       if (Math.abs(dsv) > 0.4 && !pressed) impulse(0.5, 0.1, 0, -dsv * 0.03, 0.45);
+      if (rub.on) {
+        impulse(rub.u, rub.v, rub.dx, rub.dy, 0.12);
+        rub.dx = rub.dy = 0;
+        rub.on = false;
+      }
       acc += dt;
       let steps = 0;
       while (acc >= H && steps < 14) { step(H); acc -= H; steps++; }
@@ -334,6 +353,8 @@ export function JellySticker({ src, alt, tiltDeg = -6, className = '' }: Props) 
       io.disconnect();
       wrap.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('scroll', invalidate);
+      window.removeEventListener('resize', invalidate);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
       // Deliberately not calling loseContext(): React may re-run this effect on the
@@ -346,6 +367,11 @@ export function JellySticker({ src, alt, tiltDeg = -6, className = '' }: Props) 
       ref={wrapRef}
       className={`group relative aspect-square touch-pan-y select-none ${live ? 'cursor-grab data-[state=grab]:cursor-grabbing' : ''} ${className}`}
     >
+      {/* Contact shadow — a static gradient, so the moving sheet never re-rasterises a filter */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-[9%] left-[4%] right-[8%] h-[22%] rounded-[50%] bg-[radial-gradient(closest-side,rgba(23,18,15,.3),rgba(23,18,15,.1)_55%,transparent)]"
+      />
       {/* Static sticker: shown until WebGL is ready, and always under reduced motion */}
       <img
         src={src}
@@ -360,7 +386,7 @@ export function JellySticker({ src, alt, tiltDeg = -6, className = '' }: Props) 
       <canvas
         ref={canvasRef}
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 aspect-square -translate-x-1/2 -translate-y-1/2 [filter:drop-shadow(0_18px_22px_rgba(23,18,15,.28))]"
+        className="pointer-events-none absolute left-1/2 top-1/2 aspect-square -translate-x-1/2 -translate-y-1/2"
         style={{ width: `${OVER * 100}%` }}
       />
       {live && (
